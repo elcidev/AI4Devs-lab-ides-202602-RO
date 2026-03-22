@@ -1,0 +1,7 @@
+.env
+node_modules
+dist
+coverage
+*.log
+uploads/candidates/*
+!uploads/candidates/.gitkeep

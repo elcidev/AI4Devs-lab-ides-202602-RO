@@ -1,6 +1,6 @@
 # Ignore in all directories
 **/.DS_Store
-#**/.env
+**/.env
 **/.env.example
 **/node_modules
 **/prompts_master.md
@@ -26,4 +26,8 @@ yarn-error.log*
 .vscode
 
 # .env
+
+# Candidate CV uploads (keep directory structure only)
+backend/uploads/candidates/*
+!backend/uploads/candidates/.gitkeep
 

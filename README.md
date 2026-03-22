@@ -80,19 +80,56 @@ docker-compose up -d
 ```
 This will start a PostgreSQL database in a Docker container. The -d flag runs the container in detached mode, meaning it runs in the background.
 
-To access the PostgreSQL database, you can use any PostgreSQL client with the following connection details:
+To access the PostgreSQL database, use the credentials defined in `docker-compose.yml` (service `db`), for example:
  - Host: localhost
  - Port: 5432
- - User: postgres
- - Password: password
- - Database: mydatabase
+ - User: `LTIdbUser`
+ - Password: (see `POSTGRES_PASSWORD` in `docker-compose.yml`)
+ - Database: `LTIdb`
 
-Please replace User, Password, and Database with the actual user, password, and database name specified in your .env file.
+Set `backend/.env` with a **literal** `DATABASE_URL` (Node/dotenv does **not** expand `${VAR}` inside the value). Example: `postgresql://LTIdbUser:PASSWORD@127.0.0.1:5432/LTIdb`.
 
 To stop the Docker container, run the following command:
 ```
 docker-compose down
 ```
+
+## Candidates (ATS) — create flow and API
+
+**Recommended (DB + migrations + API in Docker):** from the repository root:
+
+```sh
+docker compose up -d db
+docker compose run --rm migrate
+docker compose up -d api
+```
+
+Then start the frontend on the host (`cd frontend && npm start`). The API is at `http://localhost:3010` and uses `DATABASE_URL` pointing at the `db` service inside Compose.
+
+**Alternative (backend on the host):** ensure `backend/.env` has a correct literal `DATABASE_URL` to `127.0.0.1:5432`, then:
+
+```sh
+cd backend
+npx prisma migrate deploy
+npm run dev
+```
+
+(You can use `npx prisma db push` for quick local iteration instead of migrations.)
+
+If `prisma` cannot reach Postgres from Windows, prefer the Docker `api` service above.
+
+The recruiter UI at `http://localhost:3000` includes **Añadir candidato** (add candidate), which posts to `POST /api/candidates` (multipart form, file field `cv`).
+
+**Environment variables**
+
+| Scope | Variable | Purpose |
+|-------|----------|---------|
+| Backend | `FRONTEND_ORIGIN` | CORS origin (default `http://localhost:3000`). |
+| Backend | `RECRUITER_API_KEY` | If set, `/api/candidates` requires `Authorization: Bearer <key>`. |
+| Frontend | `REACT_APP_API_URL` | API base URL (default `http://localhost:3010`). |
+| Frontend | `REACT_APP_RECRUITER_API_KEY` | Same key as backend when protection is enabled (controlled environments only). |
+
+See `backend/docs/CANDIDATE_DATA.md` for data handling notes.
 
 # LTI - Sistema de Seguimiento de Talento  | ES
 
@@ -176,16 +213,53 @@ docker-compose up -d
 ```
 Esto iniciará una base de datos PostgreSQL en un contenedor Docker. La bandera -d corre el contenedor en modo separado, lo que significa que se ejecuta en segundo plano.
 
-Para acceder a la base de datos PostgreSQL, puedes usar cualquier cliente PostgreSQL con los siguientes detalles de conexión:
+Para acceder a la base de datos PostgreSQL, usa las credenciales definidas en `docker-compose.yml` (servicio `db`), por ejemplo:
  - Host: localhost
- - Port: 5432
- - User: postgres
- - Password: password
- - Database: mydatabase
+ - Puerto: 5432
+ - Usuario: `LTIdbUser`
+ - Contraseña: (ver `POSTGRES_PASSWORD` en `docker-compose.yml`)
+ - Base de datos: `LTIdb`
 
-Por favor, reemplaza User, Password y Database con el usuario, la contraseña y el nombre de la base de datos reales especificados en tu archivo .env.
+En `backend/.env`, define `DATABASE_URL` como **cadena literal** (Node/dotenv **no** expande `${VAR}` dentro del valor). Ejemplo: `postgresql://LTIdbUser:CONTRASEÑA@127.0.0.1:5432/LTIdb`.
 
 Para detener el contenedor Docker, ejecuta el siguiente comando:
 ```
 docker-compose down
 ```
+
+## Candidatos (ATS) — alta y API
+
+**Recomendado (BD + migraciones + API en Docker):** desde la raíz del repositorio:
+
+```sh
+docker compose up -d db
+docker compose run --rm migrate
+docker compose up -d api
+```
+
+Luego arranca el frontend en el host (`cd frontend && npm start`). El API queda en `http://localhost:3010`.
+
+**Alternativa (backend en el host):** con `DATABASE_URL` literal en `backend/.env` apuntando a `127.0.0.1:5432`:
+
+```sh
+cd backend
+npx prisma migrate deploy
+npm run dev
+```
+
+(También puedes usar `npx prisma db push` en desarrollo rápido.)
+
+Si Prisma no conecta a Postgres desde Windows, usa el servicio `api` de Docker como arriba.
+
+En el frontend (`http://localhost:3000`), el panel del reclutador incluye **Añadir candidato**, que envía el formulario a `POST /api/candidates` (multipart, campo de archivo `cv`).
+
+**Variables de entorno relevantes**
+
+| Ubicación | Variable | Descripción |
+|-----------|----------|-------------|
+| Backend | `FRONTEND_ORIGIN` | Origen permitido en CORS (por defecto `http://localhost:3000`). |
+| Backend | `RECRUITER_API_KEY` | Si se define, las rutas `/api/candidates` exigen `Authorization: Bearer <clave>`. |
+| Frontend | `REACT_APP_API_URL` | URL del API (por defecto `http://localhost:3010`). |
+| Frontend | `REACT_APP_RECRUITER_API_KEY` | Misma clave que en backend si activaste la protección (solo para entornos controlados). |
+
+Documentación breve sobre datos y privacidad: `backend/docs/CANDIDATE_DATA.md`.

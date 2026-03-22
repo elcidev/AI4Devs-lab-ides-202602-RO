@@ -1,25 +1,30 @@
 import React from 'react';
-import logo from './logo.svg';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './App.css';
+import { Dashboard } from './pages/Dashboard';
+import { AddCandidatePage } from './pages/AddCandidatePage';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
+    <BrowserRouter>
+      <div className="app-shell">
+        <a className="skip-link" href="#main-content">
+          Saltar al contenido
         </a>
-      </header>
-    </div>
+        <header className="app-header">
+          <div className="app-header__inner">
+            <span className="app-brand">ATS LTI</span>
+          </div>
+        </header>
+        <div id="main-content" className="app-main" tabIndex={-1}>
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/candidates/new" element={<AddCandidatePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </div>
+    </BrowserRouter>
   );
 }
 

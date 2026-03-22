@@ -1,8 +1,6 @@
-version: "3.1"
-
 services:
   db:
-    image: postgres
+    image: postgres:16-alpine
     restart: always
     environment:
       POSTGRES_PASSWORD: D1ymf8wyQEGthFR1E9xhCq
@@ -10,3 +8,41 @@ services:
       POSTGRES_DB: LTIdb
     ports:
       - 5432:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U LTIdbUser -d LTIdb"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.migrate
+    environment:
+      DATABASE_URL: postgresql://LTIdbUser:D1ymf8wyQEGthFR1E9xhCq@db:5432/LTIdb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # API en la misma red que Postgres (útil si `localhost:5432` desde Windows no conecta a Prisma)
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3010:3010"
+    volumes:
+      - ./backend:/app
+      - api_node_modules:/app/node_modules
+    environment:
+      DATABASE_URL: postgresql://LTIdbUser:D1ymf8wyQEGthFR1E9xhCq@db:5432/LTIdb
+      PORT: "3010"
+      FRONTEND_ORIGIN: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "npm install && npx prisma generate && npm run dev"
+
+volumes:
+  api_node_modules:
